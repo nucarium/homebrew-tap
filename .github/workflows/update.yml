@@ -2,8 +2,15 @@ name: Update formula
 
 # Rewrites Formula/nucleate.rb when nucarium-cli publishes a release. That
 # repository's Binaries workflow sends this one the version and the four
-# checksums once the archives are attached to the release, so nothing here
-# needs to read the other repository.
+# checksums once the archives are attached to the release. This workflow then:
+#
+#   1. refuses the release unless its tag is on nucarium-cli's main;
+#   2. downloads the four archives, hashes each one itself, and refuses any
+#      that does not match the checksum it was sent, and a version that is
+#      not newer than the formula's (scripts/update-formula.sh);
+#   3. checks the archives' build attestations, required once the release
+#      the formula holds now has one;
+#   4. checks the formula's style and commits it.
 
 on:
   repository_dispatch:
@@ -19,8 +26,8 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    # Everything from the event goes through the environment, and the script
-    # refuses a version or a checksum that is not exactly the right shape.
+    # Everything from the event goes through the environment, and the first
+    # step refuses a version or a checksum that is not exactly the right shape.
     env:
       VERSION: ${{ github.event.client_payload.version }}
       SHA256_AARCH64_APPLE_DARWIN: ${{ github.event.client_payload.sha256.aarch64-apple-darwin }}
@@ -28,9 +35,46 @@ jobs:
       SHA256_AARCH64_UNKNOWN_LINUX_MUSL: ${{ github.event.client_payload.sha256.aarch64-unknown-linux-musl }}
       SHA256_X86_64_UNKNOWN_LINUX_MUSL: ${{ github.event.client_payload.sha256.x86_64-unknown-linux-musl }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Refuse a version or a checksum of the wrong shape
+        run: |
+          if ! [[ $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::The version sent is not a version like 1.2.3."
+            exit 1
+          fi
+          for sum in "$SHA256_AARCH64_APPLE_DARWIN" "$SHA256_X86_64_APPLE_DARWIN" "$SHA256_AARCH64_UNKNOWN_LINUX_MUSL" "$SHA256_X86_64_UNKNOWN_LINUX_MUSL"; do
+            if ! [[ $sum =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::A checksum sent is not a SHA-256."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A release made from any other commit, or a tag moved off main, is
+      # never pinned.
+      - name: Refuse a release that is not on nucleate's main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/check-upstream-release.sh on-main nucarium/nucarium-cli "v$VERSION"
+      - name: See which release the formula holds now
+        id: now
+        run: echo "sha256=$(sed -n 's/^      sha256 "\(.*\)"$/\1/p' Formula/nucleate.rb | head -n 1)" >> "$GITHUB_OUTPUT"
       - name: Write the formula
+        env:
+          ARCHIVES: ${{ runner.temp }}/archives
         run: scripts/update-formula.sh "$VERSION"
+      # nucleate's Binaries workflow attests each archive it builds. Once the
+      # release the formula held has an attestation, one is required of every
+      # later release, so hand-uploaded archives are refused.
+      - name: Check the archives were built by nucleate's Binaries workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.now.outputs.sha256 }}
+          ARCHIVES: ${{ runner.temp }}/archives
+        run: |
+          script=.github/scripts/check-upstream-release.sh
+          required=$($script has-attestation nucarium/nucarium-cli "$PINNED")
+          $script attested nucarium/nucarium-cli .github/workflows/binaries.yml "v$VERSION" "$required" "$ARCHIVES"/*.tar.gz
       - name: Check the formula's style
         run: |
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"

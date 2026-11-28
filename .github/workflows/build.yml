@@ -17,13 +17,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Cheap, and needs no download: the script lints and the formula passes
-  # Homebrew's own style rules.
+  # Cheap, and needs no download: the scripts lint and pass their tests, the
+  # workflows follow the rules, and the formula passes Homebrew's own style
+  # rules.
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - run: shellcheck scripts/*.sh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck scripts/*.sh .github/scripts/*.sh .github/scripts/test/*.sh
+      # The formula script against a stand-in for the release.
+      - run: sh scripts/update-formula.test.sh
+      # Pinned actions, and the check a release passes before it is pinned.
+      - run: ruby .github/scripts/check-workflows.rb
+      - run: sh .github/scripts/test/check-upstream-release.test.sh
       - name: Check the formula's style
         run: |
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -37,7 +45,9 @@ jobs:
         runner: [macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install from the formula and run its test
         run: |
           if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
