@@ -5,30 +5,30 @@
 class Nucleate < Formula
   desc "Multi-repo session workspaces for coding agents"
   homepage "https://nucarium.dev"
-  version "0.17.2"
+  version "0.17.3"
   license any_of: ["MIT", "Apache-2.0"]
 
   uses_from_macos "git"
 
   on_macos do
     on_arm do
-      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.2/nucleate-v0.17.2-aarch64-apple-darwin.tar.gz"
-      sha256 "7e922d61bd6da70ae01b9a8051f72bbb88ceb8cfc5124dfa5203375d6513dbf2"
+      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.3/nucleate-v0.17.3-aarch64-apple-darwin.tar.gz"
+      sha256 "81573fad5f5bc83628d185137218fd3cf79d98258dfadf6bcc3f4cdd2013c3ae"
     end
     on_intel do
-      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.2/nucleate-v0.17.2-x86_64-apple-darwin.tar.gz"
-      sha256 "b48f3cdbc8545f1457479e9fb5c459ee11ffb10af6773104ccae2c47e7ea1e2e"
+      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.3/nucleate-v0.17.3-x86_64-apple-darwin.tar.gz"
+      sha256 "9b4995a90abd9b1bc7aa44d32607fd8cf11556ddacf579870446caadee4b85bf"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.2/nucleate-v0.17.2-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "3888d41867161d746d987aaa8d1ddbbeb719d7db5b989a7120f347ef4c7d1bc4"
+      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.3/nucleate-v0.17.3-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "4aded230adc7d53d1060c4fae0f5a45150f23a621301af8b4041b204671aa009"
     end
     on_intel do
-      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.2/nucleate-v0.17.2-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "38b1c8fa9ea4cdfeebff03bbdc2af3cb3c862220511a6bf0a0a9f4aff2cb2e38"
+      url "https://github.com/nucarium/nucarium-cli/releases/download/v0.17.3/nucleate-v0.17.3-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "7b6ee3fc319d07c00d0eb0ee09e4632087a028c8c933f2a5d6e9c78c421bc893"
     end
   end
 
